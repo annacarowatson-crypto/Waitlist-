@@ -38,10 +38,20 @@ function sizeStock(node, want, out = {}) {
   }
   return out.v ?? null;
 }
+const KEY = process.env.SCRAPER_KEY;
+const hasProduct = h => /application\/ld\+json[\s\S]{0,4000}?(Product|offers)/i.test(h) || /product:price:amount|og:price:amount/i.test(h);
+async function getHtml(url) {
+  let h = "";
+  try { const r = await fetch(url, { headers: { "user-agent": UA, "accept-language": "en-GB,en;q=0.9", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(15000) }); if (r.ok) h = await r.text(); } catch {}
+  if (hasProduct(h) || !KEY) return h;
+  for (const extra of ["", "&premium=true"]) {
+    try { const r = await fetch(`https://api.scraperapi.com/?api_key=${KEY}&url=${encodeURIComponent(url)}${extra}`, { signal: AbortSignal.timeout(70000) }); if (r.ok) { const t = await r.text(); if (hasProduct(t)) return t; h ||= t; } } catch {}
+  }
+  if (!h) throw new Error("couldn't load page");
+  return h;
+}
 async function check(url, size) {
-  const res = await fetch(url, { headers: { "user-agent": UA, "accept-language": "en-GB,en;q=0.9", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  const html = await res.text();
+  const html = await getHtml(url);
   let price = null, avail = null, sized = null;
   for (const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try { const j = JSON.parse(m[1].trim()); if (size && !sized) sized = sizeStock(j, size.toLowerCase());

@@ -23,15 +23,32 @@ const meta = (h: string, k: string) => {
 };
 const decode = (s: string | null) => s ? s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : null;
 
+const KEY = Deno.env.get("SCRAPER_KEY");
+const hasProduct = (h: string) => /application\/ld\+json[\s\S]{0,4000}?(Product|offers)/i.test(h) || /product:price:amount|og:price:amount/i.test(h);
+async function getHtml(url: string): Promise<string> {
+  let h = "";
+  try {
+    const r = await fetch(url, { headers: { "user-agent": UA, "accept-language": "en-GB,en;q=0.9", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(10000) });
+    if (r.ok) h = await r.text();
+  } catch { /* blocked or slow */ }
+  if (hasProduct(h) || !KEY) return h;
+  for (const extra of ["", "&premium=true"]) {
+    try {
+      const r = await fetch(`https://api.scraperapi.com/?api_key=${KEY}&url=${encodeURIComponent(url)}${extra}`, { signal: AbortSignal.timeout(60000) });
+      if (r.ok) { const t = await r.text(); if (hasProduct(t)) return t; h ||= t; }
+    } catch { /* try next */ }
+  }
+  return h;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     const { url } = await req.json();
     const u = new URL(url);
     if (u.protocol !== "https:" || /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[)/i.test(u.hostname)) return json({ error: "bad url" }, 400);
-    const r = await fetch(u.href, { headers: { "user-agent": UA, "accept-language": "en-GB,en;q=0.9", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(12000) });
-    if (!r.ok) return json({ error: "shop said " + r.status }, 200);
-    const h = (await r.text()).slice(0, 3_000_000);
+    const h = (await getHtml(u.href)).slice(0, 3_000_000);
+    if (!h) return json({ error: "couldn't load page" }, 200);
     const sizes = new Map<string, string>();
     const stockOf = (a: string | null) => a ? (/OutOfStock|SoldOut|Discontinued/i.test(a) ? "out" : /LimitedAvailability/i.test(a) ? "low" : "in") : "in";
     let name: string | null = null, price: number | null = null, currency: string | null = null, image: string | null = null, avail: string | null = null, brand: string | null = null;
