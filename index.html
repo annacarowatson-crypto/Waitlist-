@@ -243,14 +243,15 @@ const sp=spentMonth(),left=set.budget-sp,pct=set.budget?Math.min(100,sp/set.budg
   $("#stats").innerHTML=`<span><b>${esc(money(sp))}</b> of ${esc(money(set.budget))} spent</span><span><b>${esc(money(saved()))}</b> saved by skipping</span><span><b>${w.length}</b> on the list</span>`;
   const n=w.reduce((a,i)=>a+alertsFor(i).length,0),b=$("#nAl");b.hidden=!n;b.textContent=n}
 
-function photo(i,pl,pc){const src=safeImg(i.img);
+function szText(s){if(!s||!s.length)return"Shown after you paste a link";const a=s.filter(x=>x.stock!=="out").map(x=>x.size);return a.length?a.join(", "):"All sold out"}
+function photo(i,pl,pc){const src=safeImg(i.img)||esc(safeUrl(i.imgUrl));
   return `<div class="ph${src?"":" none"}">${src?`<img src="${src}" alt="" loading="lazy">`:`<span class="ini">${esc((i.name||i.store||host(i.url)||"W").trim().charAt(0).toUpperCase())}</span>`}${pl?`<span class="pin ${pc}">${pl}</span>`:""}</div>`}
 function card(i,done){const [pl,pc]=PRIO[i.prio]||PRIO[2],v=verdict(i),u=safeUrl(i.url),st=i.store||host(i.url);
   const al=done?[]:alertsFor(i).filter(a=>/^(On sale|Hit|Low|Out)/.test(a[1]));
   return `<div class="card">${photo(i,done?"":pl,pc)}<div class="cb">
    <div class="meta">${esc(st||i.cat)}</div><div class="nm">${esc(i.name||st||"Untitled")}</div>
    <div class="pr">${i.price!=null?esc(money(done&&i.paid!=null?i.paid:i.price)):"–"}${i.was!=null&&i.price<i.was&&!done?`<s>${esc(money(i.was))}</s>`:""}</div>
-   <div class="meta">${esc(st?i.cat:"")}${i.checkedAt&&!done?" · checked "+esc(new Date(i.checkedAt).toLocaleDateString()):""}${i.checkNote&&!done?" · "+esc(i.checkNote):""}</div>
+   <div class="meta">${esc(st?i.cat:"")}${i.size?" · size "+esc(i.size):""}${i.checkedAt&&!done?" · checked "+esc(new Date(i.checkedAt).toLocaleDateString()):""}${i.checkNote&&!done?" · "+esc(i.checkNote):""}</div>
    <div class="pills">${done?`<span class="p ${i.status==="bought"?"bad":"good"}">${i.status==="bought"?"Bought":"Skipped, saved "+esc(money(i.price||0))}</span><span class="p">${esc(new Date(i.doneAt).toLocaleDateString())}</span>`:
      `<span class="p ${v[0]}">${esc(v[1])}</span>${al.map(a=>`<span class="p ${a[0]}">${esc(a[1])}</span>`).join("")}${i.target!=null?`<span class="p">Target ${esc(money(i.target))}</span>`:""}`}</div>
    <div class="acts">${done?"":`<button class="rk" data-up="${esc(i.id)}" aria-label="Move up">▲</button><button class="rk" data-dn="${esc(i.id)}" aria-label="Move down">▼</button>`}
@@ -295,18 +296,20 @@ function render(){head();$("#main").innerHTML={list:vList,alerts:vAlerts,budget:
 
 /* editor sheet */
 function edit(id){const i=id?items[id]:{id:uid(),url:"",name:"",store:"",price:null,target:null,was:null,cat:"Other",prio:2,stock:"in",notes:"",img:"",added:Date.now(),status:"wish",rank:Date.now(),hist:[]};
-  let img=safeImg(i.img);
+  let img=safeImg(i.img),imgUrl=safeUrl(i.imgUrl);const pv=()=>img||esc(imgUrl);
   const isNew=!id;$("#shBody").innerHTML=`<div class="sh"><h3 id="shT">${isNew?"Add a wish":"Edit wish"}</h3><button class="x" id="shX" aria-label="Close">×</button></div>
   <form id="ef">
-  <label for="fUrl">Link</label><input id="fUrl" type="url" inputmode="url" placeholder="Paste the product link" value="${esc(i.url)}">
-    <label for="fImg">Photo</label><div class="phedit"><span id="fPrev">${img?`<img src="${img}" alt="">`:""}</span><div><input id="fImg" type="file" accept="image/*"><p class="note" style="margin:4px 0 0">A screenshot of the product, or a pic you saved from Pinterest.</p>${img?`<button type="button" class="btn sec sm" id="fImgX" style="margin-top:6px">Remove photo</button>`:""}</div></div>
+  <label for="fUrl">Link</label><input id="fUrl" type="url" inputmode="url" placeholder="Paste the product link" value="${esc(i.url)}"><p class="note" id="fLook" style="margin:4px 0 0"></p>
+    <label for="fImg">Photo</label><div class="phedit"><span id="fPrev">${pv()?`<img src="${pv()}" alt="">`:""}</span><div><input id="fImg" type="file" accept="image/*"><p class="note" style="margin:4px 0 0">A screenshot of the product, or a pic you saved from Pinterest.</p>${pv()?`<button type="button" class="btn sec sm" id="fImgX" style="margin-top:6px">Remove photo</button>`:""}</div></div>
   <label for="fName">What is it?</label><input id="fName" value="${esc(i.name)}" placeholder="e.g. Pink satin slip dress">
   <div class="two"><div><label for="fPrice">Price now</label><input id="fPrice" inputmode="decimal" value="${esc(i.price??"")}"></div>
   <div><label for="fTarget">Alert me at or below</label><input id="fTarget" inputmode="decimal" placeholder="Optional" value="${esc(i.target??"")}"></div>
   <div><label for="fCat">Category</label><select id="fCat">${CATS.map(c=>`<option ${c===i.cat?"selected":""}>${c}</option>`).join("")}</select></div>
   <div><label for="fPrio">Priority</label><select id="fPrio">${[1,2,3].map(p=>`<option value="${p}" ${p==i.prio?"selected":""}>${PRIO[p][0]}</option>`).join("")}</select></div>
   <div><label for="fStock">Stock</label><select id="fStock">${[["in","In stock"],["low","Low stock"],["out","Out of stock"]].map(([k,l])=>`<option value="${k}" ${k===i.stock?"selected":""}>${l}</option>`).join("")}</select></div>
-  <div><label for="fStore">Shop</label><input id="fStore" value="${esc(i.store)}" placeholder="${esc(host(i.url))}"></div></div>
+  <div><label for="fStore">Shop</label><input id="fStore" value="${esc(i.store)}" placeholder="${esc(host(i.url))}"></div>
+  <div><label for="fSize">Size</label><input id="fSize" list="fSizes" value="${esc(i.size||"")}" placeholder="e.g. 10 or M"><datalist id="fSizes">${(i.sizes||[]).map(s=>`<option value="${esc(s.size)}">${s.stock==="out"?"sold out":s.stock==="low"?"low stock":""}</option>`).join("")}</datalist></div>
+  <div><label>Sizes in stock</label><p class="note" id="fSzNote" style="margin:10px 0 0">${esc(szText(i.sizes))}</p></div></div>
   <label for="fNotes">Why do you want it?</label><textarea id="fNotes" rows="2" placeholder="Writing it down helps you spot an impulse">${esc(i.notes)}</textarea>
   ${!isNew&&i.hist&&i.hist.length>1?`<p class="note">Price history: ${i.hist.slice(-6).map(h=>esc(money(h.p))+" ("+esc(new Date(h.t).toLocaleDateString())+")").join(", ")}</p>`:""}
   <div class="acts" style="margin-top:16px"><button class="btn co" type="submit">${isNew?"Add to wishlist":"Save"}</button>
@@ -315,9 +318,24 @@ function edit(id){const i=id?items[id]:{id:uid(),url:"",name:"",store:"",price:n
   ${!isNew?`<button type="button" class="btn sec" id="fDel">Delete</button>`:""}</div>
   <div id="buyBox"></div></form>`;
   $("#sheet").classList.add("on");setTimeout(()=>(isNew?$("#fUrl"):$("#fName")).focus(),50);
-  $("#fImg").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{img=await shrink(f);$("#fPrev").innerHTML=`<img src="${safeImg(img)}" alt="">`}catch(err){toast("Couldn't read that photo")}};
-  const ix=$("#fImgX");if(ix)ix.onclick=()=>{img="";$("#fPrev").innerHTML="";ix.remove()};
-  const read=()=>{const p=num($("#fPrice").value);const n={...i,img,url:$("#fUrl").value.trim(),name:$("#fName").value.trim(),store:$("#fStore").value.trim(),target:num($("#fTarget").value),cat:$("#fCat").value,prio:+$("#fPrio").value,stock:$("#fStock").value,notes:$("#fNotes").value.trim(),hist:[...(i.hist||[])]};
+  $("#fImg").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{img=await shrink(f);imgUrl="";$("#fPrev").innerHTML=`<img src="${safeImg(img)}" alt="">`}catch(err){toast("Couldn't read that photo")}};
+  const ix=$("#fImgX");if(ix)ix.onclick=()=>{img="";imgUrl="";$("#fPrev").innerHTML="";ix.remove()};
+  let looked="",sizes=i.sizes||[];
+  const look=async()=>{const u=$("#fUrl").value.trim();if(!/^https:\/\//i.test(u)||u===looked||!sb||!me)return;looked=u;const L=$("#fLook");L.textContent="Looking up the price…";
+    try{const {data,error}=await sb.functions.invoke("lookup",{body:{url:u}});if(error||!data||data.error)throw 0;
+      const f=[];if(data.price!=null&&!$("#fPrice").value){$("#fPrice").value=data.price;f.push("price")}
+      if(data.name&&!$("#fName").value){$("#fName").value=String(data.name).slice(0,80);f.push("name")}
+      if(data.store&&!$("#fStore").value)$("#fStore").value=String(data.store).slice(0,40);
+      if(["in","low","out"].includes(data.stock))$("#fStock").value=data.stock;
+      sizes=Array.isArray(data.sizes)?data.sizes.filter(s=>s&&s.size).map(s=>({size:String(s.size).slice(0,20),stock:["in","low","out"].includes(s.stock)?s.stock:"in"})):[];
+      $("#fSizes").innerHTML=sizes.map(s=>`<option value="${esc(s.size)}">${s.stock==="out"?"sold out":s.stock==="low"?"low stock":""}</option>`).join("");$("#fSzNote").textContent=szText(sizes);
+      if(data.urlSize&&!$("#fSize").value){$("#fSize").value=String(data.urlSize).slice(0,20);f.push("size")}
+      if(sizes.length)f.push(sizes.length+" sizes");
+      if(!img&&!imgUrl&&safeUrl(data.image)){imgUrl=data.image;$("#fPrev").innerHTML=`<img src="${esc(imgUrl)}" alt="">`;f.push("photo")}
+      L.textContent=f.length?"Filled in "+f.join(", ")+" from the shop. Check they look right.":"Couldn't find the price on that page. Add it yourself."}
+    catch(e){L.textContent="Couldn't read that shop's page. Add the details yourself."}};
+  $("#fUrl").addEventListener("change",look);$("#fUrl").addEventListener("paste",()=>setTimeout(look,50));
+  const read=()=>{const p=num($("#fPrice").value);const n={...i,img,imgUrl,sizes,size:$("#fSize").value.trim(),url:$("#fUrl").value.trim(),name:$("#fName").value.trim(),store:$("#fStore").value.trim(),target:num($("#fTarget").value),cat:$("#fCat").value,prio:+$("#fPrio").value,stock:$("#fStock").value,notes:$("#fNotes").value.trim(),hist:[...(i.hist||[])]};
     if(p!==i.price){if(p!=null){n.hist.push({t:Date.now(),p});n.hist=n.hist.slice(-20);if(i.price!=null&&p<i.price&&(i.was==null||i.price>i.was))n.was=i.price;if(n.was!=null&&p>=n.was)n.was=null}n.price=p}return n};
   $("#shX").onclick=close;
   $("#ef").onsubmit=e=>{e.preventDefault();const n=read();if(!n.url&&!n.name){toast("Add a link or a name");return}putItem(n);close();toast(isNew?"Added. Now wait "+set.cool+" days.":"Saved")};

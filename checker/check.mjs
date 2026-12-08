@@ -29,13 +29,23 @@ function offerInfo(p) {
   }
   return { price, avail };
 }
-async function check(url) {
+const stockOf = a => /OutOfStock|SoldOut|Discontinued/i.test(a || "") ? "out" : /LimitedAvailability/i.test(a || "") ? "low" : "in";
+function sizeStock(node, want, out = {}) {
+  for (const p of findProduct(node)) {
+    const sz = p.size ? String(p.size.name ?? p.size) : null;
+    if (sz && sz.toLowerCase() === want) out.v = stockOf([].concat(p.offers || [])[0]?.availability);
+    for (const o of [].concat(p.offers || [])) { const s = o && (o.size ?? o.itemOffered?.size); if (s && String(s.name ?? s).toLowerCase() === want) out.v = stockOf(o.availability); }
+  }
+  return out.v ?? null;
+}
+async function check(url, size) {
   const res = await fetch(url, { headers: { "user-agent": UA, "accept-language": "en-GB,en;q=0.9", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error("HTTP " + res.status);
   const html = await res.text();
-  let price = null, avail = null;
+  let price = null, avail = null, sized = null;
   for (const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    try { for (const p of findProduct(JSON.parse(m[1].trim()))) { const o = offerInfo(p); if (o.price != null && price == null) price = o.price; if (o.avail && !avail) avail = o.avail; } } catch {}
+    try { const j = JSON.parse(m[1].trim()); if (size && !sized) sized = sizeStock(j, size.toLowerCase());
+      for (const p of findProduct(j)) { const o = offerInfo(p); if (o.price != null && price == null) price = o.price; if (o.avail && !avail) avail = o.avail; } } catch {}
   }
   if (price == null) {
     const m = html.match(/<meta[^>]+(?:property|name)=["'](?:product:price:amount|og:price:amount)["'][^>]+content=["']([0-9.,]+)["']/i)
@@ -46,6 +56,7 @@ async function check(url) {
   let stock = null;
   if (avail) stock = /OutOfStock|SoldOut|Discontinued/i.test(avail) ? "out" : /LimitedAvailability/i.test(avail) ? "low" : /InStock|PreOrder|OnlineOnly/i.test(avail) ? "in" : null;
   if (stock !== "out" && /\b(only \d+ left|low (in )?stock|few left|almost gone|selling fast|last (one|few))\b/i.test(text)) stock = "low";
+  if (sized) stock = sized;
   return { price, stock };
 }
 
@@ -62,7 +73,7 @@ for (const row of rows) {
   const sym = cur[row.user_id] || "£";
   const name = it.name || new URL(it.url).hostname;
   try {
-    const r = await check(it.url); checked++;
+    const r = await check(it.url, it.size); checked++;
     n.checkNote = r.price == null && r.stock == null ? "couldn't read price" : "";
     if (r.price != null && r.price !== it.price) {
       n.hist.push({ t: Date.now(), p: r.price }); n.hist = n.hist.slice(-20);
@@ -76,8 +87,8 @@ for (const row of rows) {
     }
     if (r.stock && r.stock !== it.stock) {
       n.stock = r.stock;
-      if (r.stock === "low") (news[row.user_id] ||= []).push(`${name} is low in stock. Only buy it if it was already top of your list.`);
-      if (r.stock === "in" && it.stock === "out") (news[row.user_id] ||= []).push(`${name} is back in stock`);
+      if (r.stock === "low") (news[row.user_id] ||= []).push(`${name}${it.size ? " (size " + it.size + ")" : ""} is low in stock. Only buy it if it was already top of your list.`);
+      if (r.stock === "in" && it.stock === "out") (news[row.user_id] ||= []).push(`${name}${it.size ? " in size " + it.size : ""} is back in stock`);
     }
   } catch (e) { failed++; n.checkNote = "couldn't check"; console.log("skip", it.url, e.message); }
   await sb.from("items").update({ data: n, updated_at: new Date().toISOString() }).eq("id", row.id);
