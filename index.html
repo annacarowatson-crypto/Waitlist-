@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c1517">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wait List">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Wait List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400;1,6..96,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet luxury; a fashion editor who reminds you that restraint is chic.
+   IDEA: a glossy magazine cover and the shopping pages inside it.
+   PICTURE: the full-bleed cover photo, with the budget set over it like a cover line.
+   COLOUR and TYPE: ivory blush ground, near-black ink, dusty rose accent; Bodoni Moda + Jost light.
+   LAYOUT: full-bleed cover, hairline tabs, borderless two-column product grid with captions, bottom sheet editor. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f5,#121012);--ink:light-dark(#1c1517,#f3eaec);--mut:light-dark(#8a7a7e,#a99a9e);--line:light-dark(#e8dcd8,#2d2629);--card:light-dark(#ffffff,#1b1719);--bl:light-dark(#f2e2e4,#2a2024);--ro:light-dark(#b44f6f,#e39ab2);--ok:light-dark(#4f7a5c,#9cc9a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.6 Jost,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+b,strong{font-weight:500}
+:focus-visible{outline:1px solid var(--ro);outline-offset:3px}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+.serif{font-family:"Bodoni Moda",Didot,serif}
+header{position:relative;background:var(--bl);padding:calc(22px + env(safe-area-inset-top)) 0 30px;overflow:hidden}
+header.has-cover{background:#1c1517;color:#fff;min-height:clamp(540px,140vw,760px);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:30px}
+.cover{position:absolute;inset:0}
+.cover img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,10,14,.35) 0%,rgba(20,10,14,0) 20%,rgba(20,10,14,0) 50%,rgba(20,10,14,.82) 100%)}
+.hin{position:relative;width:100%}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+header.has-cover .top{position:absolute;top:calc(22px + env(safe-area-inset-top));left:0;right:0;width:100%;max-width:820px;margin:0 auto;padding:0 20px}
+header.has-cover .hin{position:static}
+header.has-cover .tag{position:relative}
+header.has-cover .top{z-index:1}
+#fPrev:empty{display:none}
+.top h1{font:italic 400 34px/1 "Bodoni Moda",Didot,serif;margin:0;letter-spacing:-.01em}
+.sync{font-size:13px;opacity:.8}
+.tag{margin-top:34px}
+.lbl{font-size:14px;opacity:.85}
+.big{font:400 clamp(52px,15vw,84px)/1 "Bodoni Moda",Didot,serif;letter-spacing:-.02em;white-space:nowrap;margin:4px 0 14px}
+.big.neg{color:#e98aa6}
+.meter{height:1px;background:currentColor;opacity:1;position:relative;margin-bottom:12px}
+.meter::before{content:"";position:absolute;inset:0;background:inherit;opacity:.3}
+.meter{background:transparent}
+.meter::before{background:currentColor}
+.meter i{position:absolute;left:0;top:-1px;height:3px;background:currentColor;transition:width .6s}
+.meter i.over{background:#e98aa6}
+.stats{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;opacity:.9}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:22px;overflow-x:auto}
+nav button{flex:none;border:0;background:none;padding:16px 0 14px;min-height:48px;font-size:15px;font-weight:400;color:var(--mut);border-bottom:1px solid transparent;margin-bottom:-1px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.badge{display:inline-block;margin-left:5px;color:var(--ro);font-size:13px}
+.badge[hidden]{display:none}
+main{padding:20px 0 130px}
+h2{font:400 32px/1.1 "Bodoni Moda",Didot,serif;margin:8px 0 14px;letter-spacing:-.01em}
+.bar2{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.chips{display:flex;gap:18px;overflow-x:auto;padding-bottom:4px;margin-bottom:18px}
+.chip{flex:none;border:0;background:none;padding:6px 0;min-height:40px;font-size:15px;color:var(--mut);border-bottom:1px solid transparent}
+.chip[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.view{display:flex;gap:14px}
+.view button{border:0;background:none;padding:4px 0;min-height:40px;font-size:14px;color:var(--mut)}
+.view button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px}
+@media(min-width:680px){.board{grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 22px}}
+.card{background:none}
+.ph{position:relative;display:block;width:100%;aspect-ratio:3/4;background:var(--bl);overflow:hidden}
+.ph img{display:block;width:100%;height:100%;object-fit:cover}
+.ph.none{display:grid;place-items:center}
+.ph .ini{font:italic 400 64px/1 "Bodoni Moda",Didot,serif;color:var(--ro);opacity:.55}
+.pin{position:absolute;top:10px;left:10px;font-size:12px;padding:2px 8px;background:var(--bg);color:var(--ink)}
+.pin.need{background:var(--ink);color:var(--bg)}
+.cb{padding:12px 0 0}
+.meta{font-size:13px;font-weight:400;color:var(--mut)}
+.cb>.meta:first-child{margin-bottom:2px}
+.nm{font-size:15px;font-weight:400;line-height:1.35;overflow-wrap:anywhere}
+.pr{font:400 18px/1.4 "Bodoni Moda",Didot,serif;white-space:nowrap;margin-top:4px}
+.pr s{font:300 13px Jost,sans-serif;color:var(--mut);margin-left:8px}
+.pills{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px}
+.p{font-size:13px;color:var(--mut);white-space:nowrap}
+.p::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--line);margin-right:6px;vertical-align:middle}
+.p.good{color:var(--ok)}.p.good::before{background:var(--ok)}
+.p.warn::before{background:#c9a24a}
+.p.bad{color:var(--ro)}.p.bad::before{background:var(--ro)}
+.acts{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.rk{border:0;background:none;width:28px;height:36px;font-size:11px;color:var(--mut);padding:0}
+.btn{border:1px solid var(--ink);border-radius:0;padding:12px 22px;min-height:46px;font-size:15px;font-weight:400;background:var(--ink);color:var(--bg)}
+.btn.sec{background:none;color:var(--ink);border-color:var(--line)}
+.btn.sm{border:0;padding:0;min-height:36px;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;font-size:14px}
+.btn.co{background:var(--ink);color:var(--bg)}.btn.to{background:var(--ro);border-color:var(--ro);color:#fff}
+a.lnk{color:var(--ink);font-size:14px;text-underline-offset:4px;text-decoration-thickness:1px}
+.lst .card{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.lst .cb{padding:0}
+.lst .ph .ini{font-size:36px}
+.empty{padding:40px 10px;text-align:center;color:var(--mut);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.empty b{display:block;font:italic 400 24px/1.3 "Bodoni Moda",Didot,serif;color:var(--ink);margin-bottom:6px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:6;border:0;border-radius:0;padding:16px 30px;min-height:54px;font-size:15px;font-weight:400;background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgba(20,10,14,.25);white-space:nowrap}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}
+.bar{height:1px;background:var(--line);margin-top:8px;grid-column:1/3;position:relative}.bar i{position:absolute;left:0;top:-1px;height:3px;background:var(--ro)}
+label{display:block;font-size:13px;color:var(--mut);margin:16px 0 4px}
+input,select,textarea{width:100%;min-height:46px;font-size:16px;font-weight:400;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;background:transparent}
+input[type=file]{border:0;font-size:14px;padding:6px 0}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 10px) 50%,calc(100% - 5px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(20,10,14,.45);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet>div{background:var(--bg);width:100%;max-width:820px;max-height:92vh;overflow-y:auto;padding:22px 22px calc(30px + env(safe-area-inset-bottom))}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.sh h3{margin:0;font:400 28px/1.2 "Bodoni Moda",Didot,serif}
+.x{border:0;background:none;font-size:30px;font-weight:300;width:44px;height:44px}
+.note{font-size:13px;color:var(--mut);margin-top:6px}
+.phedit{display:flex;gap:14px;align-items:center}
+.phedit img{width:72px;height:96px;object-fit:cover}
+.alert{padding:16px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px}
+.alert .dot{width:7px;height:7px;border-radius:50%;margin-top:9px;background:var(--line)}
+.alert .dot.good{background:var(--ok)}.alert .dot.warn{background:#c9a24a}.alert .dot.bad{background:var(--ro)}
+.alert b{display:block;font-weight:500}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;font-size:14px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.auth{position:fixed;inset:0;z-index:40;background:#1c1517;color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
+.auth[hidden]{display:none}
+.auth .cover{position:absolute;inset:0}
+.auth .cover::after{background:linear-gradient(180deg,rgba(20,10,14,.05) 0%,rgba(20,10,14,.25) 30%,rgba(20,10,14,.88) 55%,#1c1517 100%)}
+.auth form{position:relative;padding:24px 24px calc(34px + env(safe-area-inset-bottom));max-width:520px;width:100%;margin:0 auto}
+.auth h1{font:italic 400 52px/1 "Bodoni Moda",Didot,serif;margin:0 0 6px}
+.auth p{margin:0 0 10px;opacity:.85}
+.auth label{color:rgba(255,255,255,.75)}
+.auth input{color:#fff;border-color:rgba(255,255,255,.4)}
+.auth .btn{background:#fff;color:#1c1517;border-color:#fff;width:100%;margin-top:22px}
+.auth .alt{background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:4px;margin-top:14px;min-height:44px;width:100%}
+.auth .msg{min-height:22px;margin-top:12px;font-size:14px;color:#ffd6e2}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="auth" id="auth" hidden><div class="cover"><img src="cover.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 25%"></div>
+<form id="af" novalidate><h1>Wait List</h1><p>Want it? Wait for it.</p>
+<label for="aEm">Email</label><input id="aEm" type="email" autocomplete="email" required>
+<label for="aPw">Password</label><input id="aPw" type="password" autocomplete="current-password" minlength="6" required>
+<button class="btn" type="submit" id="aGo">Sign in</button>
+<button class="alt" type="button" id="aMode">New here? Create an account</button>
+<div class="msg" id="aMsg" role="status"></div></form></div>
+<header id="hdr"><div class="cover" id="cover" hidden><img id="coverImg" alt=""></div>
+<div class="wrap hin">
+  <div class="top"><h1>Wait List</h1><span class="sync" id="sync">Loading…</span></div>
+  <div class="tag" id="tag">
+    <div class="lbl" id="tagLbl">Left to spend this month</div>
+    <div class="big" id="left">£0</div>
+    <div class="meter"><i id="meter" style="width:0"></i></div>
+    <div class="stats" id="stats"></div>
+  </div>
+</div></header>
+<nav><div class="wrap" role="tablist">
+  <button role="tab" data-t="list" aria-selected="true">Wishlist</button>
+  <button role="tab" data-t="alerts" aria-selected="false">Alerts<span class="badge" id="nAl" hidden></span></button>
+  <button role="tab" data-t="budget" aria-selected="false">Budget</button>
+  <button role="tab" data-t="done" aria-selected="false">Bought &amp; skipped</button>
+</div></nav>
+<main class="wrap" id="main"></main>
+<button class="fab" id="fab">Add a wish</button>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div id="shBody"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="supabase.js"></script>
+<script>
+{
+const CATS=["Clothes","Shoes","Beauty","Jewellery","Bags","Tech","Home","Books","Hobbies","Gifts","Other"];
+const PRIO={1:["Need","need"],2:["Want","want"],3:["Treat","treat"]};
+const CUR={GBP:"£",USD:"$",EUR:"€",AUD:"A$",CAD:"C$"};
+const DAY=864e5;
+let items={}, set={budget:300,currency:"GBP",cool:7,payday:1};
+let tab="list", fCat="All", view="board", db=null;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.]/g,""));return isFinite(n)?n:null};
+const money=n=>(n<0?"−":"")+(CUR[set.currency]||"£")+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:Math.abs(n)%1?2:0,maximumFractionDigits:2});
+const uid=()=>"i_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}};
+const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+const safeImg=u=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u||"")?u:"";
+
+try{view=localStorage.getItem("waitlist.view")||"board"}catch(e){}
+
+function monthStart(){const d=new Date(),p=Math.min(set.payday||1,28);let s=new Date(d.getFullYear(),d.getMonth(),p);if(d<s)s=new Date(d.getFullYear(),d.getMonth()-1,p);return s.getTime()}
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2200)}
+
+/* storage: Supabase account sync, with a copy on this device for offline */
+const SB_URL="https://fyfrsuutzuonoxskaauw.supabase.co",SB_KEY="sb_publishable_xadQPY20A4JaGpc_woA2fg_CVaTWFv5",VAPID="BFARF9U6SWBK2fC5oLnyERVZRldGygU83Gtj-bGaRYF5LvhN2E4ATwOlWMWwqgL-JSJFfhBr8dyx_jxbB3mV0aA";
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+let me=null;
+function cache(){try{localStorage.setItem("waitlist.v1",JSON.stringify({items,set}))}catch(e){}}
+try{const c=JSON.parse(localStorage.getItem("waitlist.v1")||"null");if(c){items=c.items||{};Object.assign(set,c.set||{})}}catch(e){}
+function save(id,obj){cache();if(!sb||!me)return;
+  const q=id==="settings"?sb.from("settings").upsert({user_id:me.id,data:obj,updated_at:new Date().toISOString()}):sb.from("items").upsert({id,user_id:me.id,data:obj,updated_at:new Date().toISOString()});
+  q.then(({error})=>{if(error)toast("Couldn't save, check your connection")})}
+function del(id){cache();if(sb&&me)sb.from("items").delete().eq("id",id).then(()=>{})}
+function putItem(it){items[it.id]=it;save(it.id,it);render()}
+function putSet(){save("settings",set);render()}
+async function pull(){if(!sb||!me)return;$("#sync").textContent="Syncing…";
+  const [a,b]=await Promise.all([sb.from("items").select("id,data"),sb.from("settings").select("data").maybeSingle()]);
+  if(a.error){$("#sync").textContent="Offline";return}
+  const n={};a.data.forEach(r=>{if(r.data&&r.data.id)n[r.id]={...r.data,hist:[...(r.data.hist||[])]}});items=n;
+  if(b.data&&b.data.data)Object.assign(set,b.data.data);
+  $("#sync").textContent="Synced";cache();render()}
+/* shrink a photo to a small JPEG so it can be saved with the item */
+function shrink(file,W=360){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const s=Math.min(1,W/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(Math.min(im.height*s,W*1.6));const g=c.getContext("2d");g.drawImage(im,0,0,im.width*s,im.height*s);ok(c.toDataURL("image/jpeg",.72))};im.src=r.result};r.readAsDataURL(file)})}
+
+/* derived numbers */
+const list=()=>Object.values(items);
+function spentMonth(){const s=monthStart();return list().filter(i=>i.status==="bought"&&i.doneAt>=s).reduce((a,i)=>a+(i.paid??i.price??0),0)}
+function saved(){return list().filter(i=>i.status==="skipped").reduce((a,i)=>a+(i.price||0),0)}
+function waitLeft(i){return Math.ceil((i.added+set.cool*DAY-Date.now())/DAY)}
+function alertsFor(i){const a=[];if(i.status!=="wish")return a;
+  if(i.price!=null&&i.target!=null&&i.price<=i.target)a.push(["good","Hit your target price","It's "+money(i.price)+", you wanted "+money(i.target)+" or less."]);
+  if(i.price!=null&&i.was!=null&&i.price<i.was)a.push(["good","On sale, "+Math.round((1-i.price/i.was)*100)+"% off","Was "+money(i.was)+", now "+money(i.price)+"."]);
+  if(i.stock==="low")a.push(["warn","Low in stock","Low stock is a sales trick too. Only buy if it was already top of your list."]);
+  if(i.stock==="out")a.push(["bad","Out of stock","Nothing to do. Your budget thanks you."]);
+  if(waitLeft(i)<=0&&!i.seenReady)a.push(["warn","Cooling-off done","You've waited "+set.cool+" days. Still want it? Decide: buy or skip."]);
+  return a}
+function verdict(i){const left=set.budget-spentMonth();
+  if(i.price==null)return["","Add a price"];
+  if(i.price>left)return["bad","Over budget by "+money(i.price-left)];
+  const w=waitLeft(i);if(w>0)return["warn","Wait "+w+" more day"+(w>1?"s":"")];
+  return["good","Fits your budget"]}
+
+/* rendering */
+function head(){const cv=set.cover===""?"":(safeImg(set.cover)||"cover.jpg");$("#hdr").classList.toggle("has-cover",!!cv);$("#cover").hidden=!cv;if(cv&&$("#coverImg").getAttribute("src")!==cv)$("#coverImg").setAttribute("src",cv);
+const sp=spentMonth(),left=set.budget-sp,pct=set.budget?Math.min(100,sp/set.budget*100):0;
+  $("#left").textContent=money(left);$("#left").classList.toggle("neg",left<0);
+  $("#tagLbl").textContent=left<0?"Over budget this month":"Left to spend this month";
+  $("#meter").style.width=pct+"%";$("#meter").classList.toggle("over",left<0);
+  const w=list().filter(i=>i.status==="wish");
+  $("#stats").innerHTML=`<span><b>${esc(money(sp))}</b> of ${esc(money(set.budget))} spent</span><span><b>${esc(money(saved()))}</b> saved by skipping</span><span><b>${w.length}</b> on the list</span>`;
+  const n=w.reduce((a,i)=>a+alertsFor(i).length,0),b=$("#nAl");b.hidden=!n;b.textContent=n}
+
+function photo(i,pl,pc){const src=safeImg(i.img);
+  return `<div class="ph${src?"":" none"}">${src?`<img src="${src}" alt="" loading="lazy">`:`<span class="ini">${esc((i.name||i.store||host(i.url)||"W").trim().charAt(0).toUpperCase())}</span>`}${pl?`<span class="pin ${pc}">${pl}</span>`:""}</div>`}
+function card(i,done){const [pl,pc]=PRIO[i.prio]||PRIO[2],v=verdict(i),u=safeUrl(i.url),st=i.store||host(i.url);
+  const al=done?[]:alertsFor(i).filter(a=>/^(On sale|Hit|Low|Out)/.test(a[1]));
+  return `<div class="card">${photo(i,done?"":pl,pc)}<div class="cb">
+   <div class="meta">${esc(st||i.cat)}</div><div class="nm">${esc(i.name||st||"Untitled")}</div>
+   <div class="pr">${i.price!=null?esc(money(done&&i.paid!=null?i.paid:i.price)):"–"}${i.was!=null&&i.price<i.was&&!done?`<s>${esc(money(i.was))}</s>`:""}</div>
+   <div class="meta">${esc(st?i.cat:"")}${i.checkedAt&&!done?" · checked "+esc(new Date(i.checkedAt).toLocaleDateString()):""}${i.checkNote&&!done?" · "+esc(i.checkNote):""}</div>
+   <div class="pills">${done?`<span class="p ${i.status==="bought"?"bad":"good"}">${i.status==="bought"?"Bought":"Skipped, saved "+esc(money(i.price||0))}</span><span class="p">${esc(new Date(i.doneAt).toLocaleDateString())}</span>`:
+     `<span class="p ${v[0]}">${esc(v[1])}</span>${al.map(a=>`<span class="p ${a[0]}">${esc(a[1])}</span>`).join("")}${i.target!=null?`<span class="p">Target ${esc(money(i.target))}</span>`:""}`}</div>
+   <div class="acts">${done?"":`<button class="rk" data-up="${esc(i.id)}" aria-label="Move up">▲</button><button class="rk" data-dn="${esc(i.id)}" aria-label="Move down">▼</button>`}
+   <button class="btn sec sm" data-ed="${esc(i.id)}">${done?"Details":"Edit"}</button>${u?`<a class="lnk" href="${esc(u)}" target="_blank" rel="noopener">Shop</a>`:""}</div>
+  </div></div>`}
+
+function vList(){const w=list().filter(i=>i.status==="wish"&&(fCat==="All"||i.cat===fCat)).sort((a,b)=>a.prio-b.prio||a.rank-b.rank);
+  const cats=["All",...CATS.filter(c=>list().some(i=>i.status==="wish"&&i.cat===c))];
+  const tot=w.reduce((a,i)=>a+(i.price||0),0);
+  return `<div class="bar2"><h2>My wishlist</h2><div class="view"><button data-view="board" aria-pressed="${view==="board"}">Board</button><button data-view="list" aria-pressed="${view==="list"}">List</button></div></div>
+  <div class="chips">${cats.map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${c===fCat}">${esc(c)}</button>`).join("")}</div>
+  ${w.length?`<p class="meta">${w.length} wish${w.length>1?"es":""}, ${esc(money(tot))} in total. Needs first, then wants, then treats. Use the arrows to rank within each.</p><div class="${view==="board"?"board":"lst"}">`+w.map(i=>card(i)).join("")+`</div>`:
+  `<div class="empty"><b>Nothing on the list yet.</b>Saw something you love? Don't buy it yet. Tap <b>Add a wish</b> and let it wait ${set.cool} days first.</div>`}`}
+
+function vAlerts(){const r=[];list().filter(i=>i.status==="wish").forEach(i=>alertsFor(i).forEach(a=>r.push([i,a])));
+  return `<h2>Alerts</h2><p class="meta">Your links are checked every morning for new prices and stock. You can also update them yourself in Edit. Cooling-off alerts appear by themselves.</p>`+
+  (r.length?r.map(([i,a])=>`<div class="alert"><span class="dot ${a[0]}"></span><div><b>${esc(a[1])}: ${esc(i.name||host(i.url))}</b><span class="meta">${esc(a[2])}</span><div class="acts"><button class="btn sec sm" data-ed="${esc(i.id)}">Open</button>${a[1]==="Cooling-off done"?`<button class="btn sec sm" data-seen="${esc(i.id)}">Keep waiting</button>`:""}</div></div></div>`).join(""):
+  `<div class="empty">No alerts right now. Nothing is on sale or ready to decide on.</div>`)}
+
+function vBudget(){const s=monthStart(),by={},wl={};
+  list().forEach(i=>{if(i.status==="bought"&&i.doneAt>=s)by[i.cat]=(by[i.cat]||0)+(i.paid??i.price??0);if(i.status==="wish")wl[i.cat]=(wl[i.cat]||0)+(i.price||0)});
+  const mx=Math.max(1,...Object.values(by),...Object.values(wl));
+  const rows=(o)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row"><span>${esc(c)}</span><b style="white-space:nowrap">${esc(money(v))}</b><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`).join("")||`<p class="meta">Nothing yet.</p>`;
+  return `<h2>Budget</h2>
+  <form id="bf"><div class="two"><div><label for="bAmt">Monthly budget</label><input id="bAmt" inputmode="decimal" value="${esc(set.budget)}"></div>
+  <div><label for="bCur">Currency</label><select id="bCur">${Object.keys(CUR).map(k=>`<option ${k===set.currency?"selected":""}>${k}</option>`).join("")}</select></div>
+  <div><label for="bCool">Cooling-off days</label><input id="bCool" inputmode="numeric" value="${esc(set.cool)}"></div>
+  <div><label for="bPay">Month starts on day</label><input id="bPay" inputmode="numeric" value="${esc(set.payday)}"></div></div>
+  <p class="note">Set the month to start on your payday. Every new wish waits the cooling-off days before it's ready to buy.</p>
+  <button class="btn co" type="submit">Save budget</button></form>
+  <h2 style="margin-top:28px">Cover photo</h2><p class="meta">Pick any picture to show at the top of your app. Only you see your cover.</p><input id="cvIn" type="file" accept="image/*">${set.cover?`<button type="button" class="btn sec sm" id="cvX" style="margin-top:8px">Remove cover</button>`:""}
+  <h2 style="margin-top:28px">Notifications</h2><p class="meta">Get a notification on this phone when something goes on sale, hits your target price or runs low. Prices are checked every morning.</p><button type="button" class="btn sec" id="pushOn">${typeof Notification!=="undefined"&&Notification.permission==="granted"?"Notifications are on":"Turn on notifications"}</button>
+  <h2 style="margin-top:28px">Spent this month</h2>${rows(by)}
+  <h2 style="margin-top:28px">Wishlist by category</h2>${rows(wl)}
+  <p class="meta" style="margin-top:36px">Signed in as ${esc(me&&me.email||"")}. <button type="button" class="btn sm" id="out">Sign out</button></p>`}
+
+function vDone(){const d=list().filter(i=>i.status!=="wish").sort((a,b)=>b.doneAt-a.doneAt);
+  return `<h2>Bought and skipped</h2><p class="meta">Skipping something adds its price to your savings.</p>`+(d.length?`<div class="lst">${d.map(i=>card(i,true)).join("")}</div>`:`<div class="empty">Nothing bought or skipped yet.</div>`)}
+
+function render(){head();$("#main").innerHTML={list:vList,alerts:vAlerts,budget:vBudget,done:vDone}[tab]();
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));$("#fab").hidden=tab==="budget"}
+
+/* editor sheet */
+function edit(id){const i=id?items[id]:{id:uid(),url:"",name:"",store:"",price:null,target:null,was:null,cat:"Other",prio:2,stock:"in",notes:"",img:"",added:Date.now(),status:"wish",rank:Date.now(),hist:[]};
+  let img=safeImg(i.img);
+  const isNew=!id;$("#shBody").innerHTML=`<div class="sh"><h3 id="shT">${isNew?"Add a wish":"Edit wish"}</h3><button class="x" id="shX" aria-label="Close">×</button></div>
+  <form id="ef">
+  <label for="fUrl">Link</label><input id="fUrl" type="url" inputmode="url" placeholder="Paste the product link" value="${esc(i.url)}">
+    <label for="fImg">Photo</label><div class="phedit"><span id="fPrev">${img?`<img src="${img}" alt="">`:""}</span><div><input id="fImg" type="file" accept="image/*"><p class="note" style="margin:4px 0 0">A screenshot of the product, or a pic you saved from Pinterest.</p>${img?`<button type="button" class="btn sec sm" id="fImgX" style="margin-top:6px">Remove photo</button>`:""}</div></div>
+  <label for="fName">What is it?</label><input id="fName" value="${esc(i.name)}" placeholder="e.g. Pink satin slip dress">
+  <div class="two"><div><label for="fPrice">Price now</label><input id="fPrice" inputmode="decimal" value="${esc(i.price??"")}"></div>
+  <div><label for="fTarget">Alert me at or below</label><input id="fTarget" inputmode="decimal" placeholder="Optional" value="${esc(i.target??"")}"></div>
+  <div><label for="fCat">Category</label><select id="fCat">${CATS.map(c=>`<option ${c===i.cat?"selected":""}>${c}</option>`).join("")}</select></div>
+  <div><label for="fPrio">Priority</label><select id="fPrio">${[1,2,3].map(p=>`<option value="${p}" ${p==i.prio?"selected":""}>${PRIO[p][0]}</option>`).join("")}</select></div>
+  <div><label for="fStock">Stock</label><select id="fStock">${[["in","In stock"],["low","Low stock"],["out","Out of stock"]].map(([k,l])=>`<option value="${k}" ${k===i.stock?"selected":""}>${l}</option>`).join("")}</select></div>
+  <div><label for="fStore">Shop</label><input id="fStore" value="${esc(i.store)}" placeholder="${esc(host(i.url))}"></div></div>
+  <label for="fNotes">Why do you want it?</label><textarea id="fNotes" rows="2" placeholder="Writing it down helps you spot an impulse">${esc(i.notes)}</textarea>
+  ${!isNew&&i.hist&&i.hist.length>1?`<p class="note">Price history: ${i.hist.slice(-6).map(h=>esc(money(h.p))+" ("+esc(new Date(h.t).toLocaleDateString())+")").join(", ")}</p>`:""}
+  <div class="acts" style="margin-top:16px"><button class="btn co" type="submit">${isNew?"Add to wishlist":"Save"}</button>
+  ${!isNew&&i.status==="wish"?`<button type="button" class="btn sec" id="fBuy">I bought it</button><button type="button" class="btn sec" id="fSkip">Skip it, save the money</button>`:""}
+  ${!isNew&&i.status!=="wish"?`<button type="button" class="btn sec" id="fBack">Move back to wishlist</button>`:""}
+  ${!isNew?`<button type="button" class="btn sec" id="fDel">Delete</button>`:""}</div>
+  <div id="buyBox"></div></form>`;
+  $("#sheet").classList.add("on");setTimeout(()=>(isNew?$("#fUrl"):$("#fName")).focus(),50);
+  $("#fImg").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{img=await shrink(f);$("#fPrev").innerHTML=`<img src="${safeImg(img)}" alt="">`}catch(err){toast("Couldn't read that photo")}};
+  const ix=$("#fImgX");if(ix)ix.onclick=()=>{img="";$("#fPrev").innerHTML="";ix.remove()};
+  const read=()=>{const p=num($("#fPrice").value);const n={...i,img,url:$("#fUrl").value.trim(),name:$("#fName").value.trim(),store:$("#fStore").value.trim(),target:num($("#fTarget").value),cat:$("#fCat").value,prio:+$("#fPrio").value,stock:$("#fStock").value,notes:$("#fNotes").value.trim(),hist:[...(i.hist||[])]};
+    if(p!==i.price){if(p!=null){n.hist.push({t:Date.now(),p});n.hist=n.hist.slice(-20);if(i.price!=null&&p<i.price&&(i.was==null||i.price>i.was))n.was=i.price;if(n.was!=null&&p>=n.was)n.was=null}n.price=p}return n};
+  $("#shX").onclick=close;
+  $("#ef").onsubmit=e=>{e.preventDefault();const n=read();if(!n.url&&!n.name){toast("Add a link or a name");return}putItem(n);close();toast(isNew?"Added. Now wait "+set.cool+" days.":"Saved")};
+  const bb=$("#fBuy");if(bb)bb.onclick=()=>{const w=waitLeft(i),n=read(),left=set.budget-spentMonth();
+    $("#buyBox").innerHTML=`<div class="alert" style="margin-top:14px;display:block">${w>0?`<b>You're ${w} day${w>1?"s":""} early.</b><span class="meta">The cooling-off isn't over. Still sure?</span>`:""}${n.price!=null&&n.price>left?`<b>This puts you ${esc(money(n.price-left))} over budget.</b>`:""}
+    <label for="fPaid">What did you pay?</label><input id="fPaid" inputmode="decimal" value="${esc(n.price??"")}"><div class="acts"><button type="button" class="btn to" id="fBuyOk">Confirm purchase</button></div></div>`;
+    $("#fBuyOk").onclick=()=>{putItem({...read(),status:"bought",paid:num($("#fPaid").value),doneAt:Date.now()});close();toast("Logged against this month's budget")};$("#fPaid").focus()};
+  const sk=$("#fSkip");if(sk)sk.onclick=()=>{const n=read();putItem({...n,status:"skipped",doneAt:Date.now()});close();toast(n.price?money(n.price)+" saved. Well done.":"Skipped")};
+  const bk=$("#fBack");if(bk)bk.onclick=()=>{putItem({...read(),status:"wish",paid:null,doneAt:null});close()};
+  const dl=$("#fDel");if(dl)dl.onclick=()=>{if(dl.dataset.sure){delete items[i.id];del(i.id);render();close();toast("Deleted")}else{dl.dataset.sure=1;dl.textContent="Tap again to delete"}}}
+function close(){$("#sheet").classList.remove("on")}
+
+/* events */
+document.querySelector("nav").onclick=e=>{const b=e.target.closest("button[data-t]");if(b){tab=b.dataset.t;render()}};
+$("#fab").onclick=()=>edit();
+$("#sheet").onclick=e=>{if(e.target.id==="sheet")close()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+$("#main").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.cat){fCat=t.dataset.cat;render()}
+  else if(t.dataset.view){view=t.dataset.view;try{localStorage.setItem("waitlist.view",view)}catch(err){}render()}
+  else if(t.dataset.ed)edit(t.dataset.ed)
+  else if(t.dataset.seen){const i=items[t.dataset.seen];putItem({...i,seenReady:true})}
+  else if(t.dataset.up||t.dataset.dn){const id=t.dataset.up||t.dataset.dn,i=items[id];
+    const sib=list().filter(x=>x.status==="wish"&&x.prio===i.prio).sort((a,b)=>a.rank-b.rank),k=sib.indexOf(i),o=sib[k+(t.dataset.up?-1:1)];
+    if(o){const r=i.rank;i.rank=o.rank;o.rank=r;if(i.rank===o.rank)i.rank+=t.dataset.up?-1:1;save(i.id,i);save(o.id,o);render()}}});
+$("#main").addEventListener("change",async e=>{if(e.target.id!=="cvIn")return;const f=e.target.files[0];if(!f)return;try{set.cover=await shrink(f,720);putSet();toast("Cover updated")}catch(err){toast("Couldn't read that photo")}});
+$("#main").addEventListener("click",e=>{if(e.target.id==="cvX"){set.cover="";putSet()}
+  else if(e.target.id==="out"){sb.auth.signOut();items={};cache();showAuth()}
+  else if(e.target.id==="pushOn")enablePush()});
+$("#main").addEventListener("submit",e=>{if(e.target.id!=="bf")return;e.preventDefault();
+  set.budget=num($("#bAmt").value)??set.budget;set.currency=$("#bCur").value;set.cool=Math.max(0,Math.round(num($("#bCool").value)??set.cool));set.payday=Math.min(28,Math.max(1,Math.round(num($("#bPay").value)??1)));putSet();toast("Budget saved")});
+
+render();
+setInterval(head,60000);
+
+/* notifications */
+const b64=s=>{const p="=".repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+async function enablePush(){
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)){toast(/iPhone|iPad/.test(navigator.userAgent)?"Add Wait List to your home screen first, then open it from there":"This browser can't do notifications");return}
+  try{const perm=await Notification.requestPermission();if(perm!=="granted"){toast("Notifications are blocked in your settings");return}
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+    const j=sub.toJSON();const {error}=await sb.from("push_subs").upsert({endpoint:j.endpoint,user_id:me.id,sub:j});
+    if(error)throw error;toast("Notifications on");render()}catch(err){toast("Couldn't turn on notifications")}}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+/* sign in */
+let signUp=false;
+function showAuth(){$("#auth").hidden=false}
+$("#aMode").onclick=()=>{signUp=!signUp;$("#aGo").textContent=signUp?"Create account":"Sign in";$("#aMode").textContent=signUp?"Have an account? Sign in":"New here? Create an account";$("#aPw").autocomplete=signUp?"new-password":"current-password";$("#aMsg").textContent=""};
+$("#af").onsubmit=async e=>{e.preventDefault();const email=$("#aEm").value.trim(),password=$("#aPw").value;
+  if(!email||password.length<6){$("#aMsg").textContent="Enter your email and a password of at least 6 characters.";return}
+  $("#aGo").disabled=true;$("#aMsg").textContent=signUp?"Creating your account…":"Signing in…";
+  const {data,error}=signUp?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):await sb.auth.signInWithPassword({email,password});
+  $("#aGo").disabled=false;
+  if(error){$("#aMsg").textContent=error.message;return}
+  if(signUp&&!data.session){$("#aMsg").textContent="Check your email and tap the link to confirm, then sign in here.";signUp=true;$("#aMode").click();return}
+  me=data.user;$("#auth").hidden=true;$("#aMsg").textContent="";
+  const local=Object.values(items);await pull();
+  /* first sign-in on this phone: keep anything added before */
+  local.forEach(it=>{if(!items[it.id]){items[it.id]=it;save(it.id,it)}});render()};
+(async()=>{if(!sb){$("#sync").textContent="Offline";return}
+  const {data}=await sb.auth.getSession();
+  if(data.session){me=data.session.user;pull()}else showAuth()})();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&me)pull()});
+if(location.hash==="#alerts")tab="alerts";
+}
+</script>
+</body>
+</html>

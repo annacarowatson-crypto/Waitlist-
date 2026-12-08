@@ -1,0 +1,1 @@
+{ "name": "waitlist-checker", "private": true, "type": "module", "dependencies": { "@supabase/supabase-js": "2.119.2", "web-push": "3.6.7" } }

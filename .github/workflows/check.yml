@@ -1,0 +1,20 @@
+name: Daily price check
+on:
+  schedule:
+    - cron: "39 7 * * *"   # 8:39 in Amsterdam in winter
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: checker } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: node check.mjs
+        env:
+          SUPABASE_URL: https://fyfrsuutzuonoxskaauw.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
