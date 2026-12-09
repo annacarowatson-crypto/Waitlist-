@@ -70,6 +70,31 @@ async function check(url, size) {
   return { price, stock };
 }
 
+// Cheaper elsewhere: search Google Shopping (via SerpApi) every few days per item
+const SERP = process.env.SERPAPI_KEY;
+const GL = { GBP: ["uk", "en", "google.co.uk"], EUR: ["nl", "nl", "google.nl"], USD: ["us", "en", "google.com"], AUD: ["au", "en", "google.com.au"], CAD: ["ca", "en", "google.ca"] };
+const STOP = new Set("the a an and or with for in of to by de het een en met voor van dames heren women men womens mens".split(" "));
+const words = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(w => w.length > 1 && !STOP.has(w));
+function sameProduct(want, title) {
+  const a = words(want), b = new Set(words(title));
+  if (!a.length) return false;
+  return a.filter(w => b.has(w)).length / a.length >= 0.6;
+}
+async function cheaperElsewhere(it, cur) {
+  const [gl, hl, dom] = GL[cur] || GL.GBP;
+  const store = (it.store || "").toLowerCase();
+  const q = [it.store && !/\./.test(it.store) ? it.store : "", it.name].filter(Boolean).join(" ").slice(0, 120);
+  const u = `https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(q)}&gl=${gl}&hl=${hl}&google_domain=${dom}&api_key=${SERP}`;
+  const r = await fetch(u, { signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error("serpapi " + r.status);
+  const j = await r.json();
+  return (j.shopping_results || [])
+    .filter(x => typeof x.extracted_price === "number" && x.extracted_price < it.price * 0.97 && x.extracted_price > it.price * 0.4)
+    .filter(x => sameProduct(it.name, x.title) && String(x.source || "").toLowerCase() !== store)
+    .sort((a, b) => a.extracted_price - b.extracted_price).slice(0, 3)
+    .map(x => ({ source: String(x.source || "").slice(0, 40), price: x.extracted_price, title: String(x.title || "").slice(0, 100), link: /^https:\/\//.test(x.product_link || "") ? x.product_link : null }));
+}
+
 const { data: rows, error } = await sb.from("items").select("id,user_id,data");
 if (error) { console.error(error); process.exit(1); }
 const { data: setRows } = await sb.from("settings").select("user_id,data");
@@ -101,6 +126,16 @@ for (const row of rows) {
       if (r.stock === "in" && it.stock === "out") (news[row.user_id] ||= []).push(`${name}${it.size ? " in size " + it.size : ""} is back in stock`);
     }
   } catch (e) { failed++; n.checkNote = "couldn't check"; console.log("skip", it.url, e.message); }
+  if (SERP && n.name && n.price != null && (!it.dealAt || Date.now() - it.dealAt > 3 * 864e5)) {
+    try {
+      const curCode = Object.keys(CUR).find(k => CUR[k] === sym) || "GBP";
+      const deals = await cheaperElsewhere(n, curCode);
+      n.deals = deals; n.dealAt = Date.now();
+      const best = deals[0], prev = (it.deals || [])[0];
+      if (best && (!prev || best.price < prev.price || best.source !== prev.source))
+        (news[row.user_id] ||= []).push(`${name} is ${sym}${best.price} at ${best.source} (you're watching it at ${sym}${n.price})`);
+    } catch (e) { console.log("deal search failed", e.message); }
+  }
   await sb.from("items").update({ data: n, updated_at: new Date().toISOString() }).eq("id", row.id);
   await new Promise(r => setTimeout(r, 1500));
 }

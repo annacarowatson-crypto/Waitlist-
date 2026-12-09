@@ -225,6 +225,7 @@ function waitLeft(i){return Math.ceil((i.added+set.cool*DAY-Date.now())/DAY)}
 function alertsFor(i){const a=[];if(i.status!=="wish")return a;
   if(i.price!=null&&i.target!=null&&i.price<=i.target)a.push(["good","Hit your target price","It's "+money(i.price)+", you wanted "+money(i.target)+" or less."]);
   if(i.price!=null&&i.was!=null&&i.price<i.was)a.push(["good","On sale, "+Math.round((1-i.price/i.was)*100)+"% off","Was "+money(i.was)+", now "+money(i.price)+"."]);
+  const d=(i.deals||[])[0];if(d&&i.price!=null&&d.price<i.price)a.push(["good","Cheaper at "+d.source,money(d.price)+" there, "+money(i.price-d.price)+" less than your link.",d.link]);
   if(i.stock==="low")a.push(["warn","Low in stock","Low stock is a sales trick too. Only buy if it was already top of your list."]);
   if(i.stock==="out")a.push(["bad","Out of stock","Nothing to do. Your budget thanks you."]);
   if(waitLeft(i)<=0&&!i.seenReady)a.push(["warn","Cooling-off done","You've waited "+set.cool+" days. Still want it? Decide: buy or skip."]);
@@ -249,7 +250,7 @@ function szText(s){if(!s||!s.length)return"Shown after you paste a link";const a
 function photo(i,pl,pc){const src=safeImg(i.img)||esc(safeUrl(i.imgUrl));
   return `<div class="ph${src?"":" none"}">${src?`<img src="${src}" alt="" loading="lazy">`:`<span class="ini">${esc((i.name||i.store||host(i.url)||"W").trim().charAt(0).toUpperCase())}</span>`}${pl?`<span class="pin ${pc}">${pl}</span>`:""}</div>`}
 function card(i,done){const [pl,pc]=PRIO[i.prio]||PRIO[2],v=verdict(i),u=safeUrl(i.url),st=i.store||host(i.url);
-  const al=done?[]:alertsFor(i).filter(a=>/^(On sale|Hit|Low|Out)/.test(a[1]));
+  const al=done?[]:alertsFor(i).filter(a=>/^(On sale|Hit|Low|Out|Cheaper)/.test(a[1]));
   return `<div class="card">${photo(i,done?"":pl,pc)}<div class="cb">
    <div class="meta">${esc(st||i.cat)}</div><div class="nm">${esc(i.name||st||"Untitled")}</div>
    <div class="pr">${i.price!=null?esc(money(done&&i.paid!=null?i.paid:i.price)):"–"}${i.was!=null&&i.price<i.was&&!done?`<s>${esc(money(i.was))}</s>`:""}</div>
@@ -270,7 +271,7 @@ function vList(){const w=list().filter(i=>i.status==="wish"&&(fCat==="All"||i.ca
 
 function vAlerts(){const r=[];list().filter(i=>i.status==="wish").forEach(i=>alertsFor(i).forEach(a=>r.push([i,a])));
   return `<h2>Alerts</h2><p class="meta">Your links are checked every morning for new prices and stock. You can also update them yourself in Edit. Cooling-off alerts appear by themselves.</p>`+
-  (r.length?r.map(([i,a])=>`<div class="alert"><span class="dot ${a[0]}"></span><div><b>${esc(a[1])}: ${esc(i.name||host(i.url))}</b><span class="meta">${esc(a[2])}</span><div class="acts"><button class="btn sec sm" data-ed="${esc(i.id)}">Open</button>${a[1]==="Cooling-off done"?`<button class="btn sec sm" data-seen="${esc(i.id)}">Keep waiting</button>`:""}</div></div></div>`).join(""):
+  (r.length?r.map(([i,a])=>`<div class="alert"><span class="dot ${a[0]}"></span><div><b>${esc(a[1])}: ${esc(i.name||host(i.url))}</b><span class="meta">${esc(a[2])}</span><div class="acts"><button class="btn sec sm" data-ed="${esc(i.id)}">Open</button>${safeUrl(a[3])?`<a class="lnk" href="${esc(a[3])}" target="_blank" rel="noopener">See deal</a>`:""}${a[1]==="Cooling-off done"?`<button class="btn sec sm" data-seen="${esc(i.id)}">Keep waiting</button>`:""}</div></div></div>`).join(""):
   `<div class="empty">No alerts right now. Nothing is on sale or ready to decide on.</div>`)}
 
 function vBudget(){const s=monthStart(),by={},wl={};
@@ -313,6 +314,7 @@ function edit(id){const i=id?items[id]:{id:uid(),url:"",name:"",store:"",price:n
   <div><label for="fSize">Size</label><input id="fSize" list="fSizes" value="${esc(i.size||"")}" placeholder="e.g. 10 or M"><datalist id="fSizes">${(i.sizes||[]).map(s=>`<option value="${esc(s.size)}">${s.stock==="out"?"sold out":s.stock==="low"?"low stock":""}</option>`).join("")}</datalist></div>
   <div><label>Sizes in stock</label><p class="note" id="fSzNote" style="margin:10px 0 0">${esc(szText(i.sizes))}</p></div></div>
   <label for="fNotes">Why do you want it?</label><textarea id="fNotes" rows="2" placeholder="Writing it down helps you spot an impulse">${esc(i.notes)}</textarea>
+  ${!isNew&&i.deals&&i.deals.length?`<label>Cheaper elsewhere</label>${i.deals.map(d=>`<p class="note" style="margin:2px 0">${esc(money(d.price))} at ${esc(d.source)}${safeUrl(d.link)?` · <a class="lnk" href="${esc(d.link)}" target="_blank" rel="noopener">view</a>`:""}<br><span>${esc(d.title)}</span></p>`).join("")}<p class="note">Found on Google Shopping. Check it's the exact same item and size before buying.</p>`:""}
   ${!isNew&&i.hist&&i.hist.length>1?`<p class="note">Price history: ${i.hist.slice(-6).map(h=>esc(money(h.p))+" ("+esc(new Date(h.t).toLocaleDateString())+")").join(", ")}</p>`:""}
   <div class="acts" style="margin-top:16px"><button class="btn co" type="submit">${isNew?"Add to wishlist":"Save"}</button>
   ${!isNew&&i.status==="wish"?`<button type="button" class="btn sec" id="fBuy">I bought it</button><button type="button" class="btn sec" id="fSkip">Skip it, save the money</button>`:""}
