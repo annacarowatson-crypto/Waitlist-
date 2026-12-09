@@ -71,7 +71,15 @@ async function check(url, size) {
 }
 
 // Cheaper elsewhere: search Google Shopping (via SerpApi) every few days per item
-const SERP = process.env.SERPAPI_KEY;
+const SERP = process.env.SERPAPI_KEY, SERPER = process.env.SERPER_KEY;
+let serperOut = false;
+function money(s) {
+  let t = String(s || "").replace(/[^0-9.,]/g, "");
+  const d = Math.max(t.lastIndexOf("."), t.lastIndexOf(","));
+  if (d >= 0 && t.length - d - 1 !== 3) t = t.slice(0, d).replace(/[.,]/g, "") + "." + t.slice(d + 1);
+  else t = t.replace(/[.,]/g, "");
+  return parseFloat(t);
+}
 const GL = { GBP: ["uk", "en", "google.co.uk"], EUR: ["nl", "nl", "google.nl"], USD: ["us", "en", "google.com"], AUD: ["au", "en", "google.com.au"], CAD: ["ca", "en", "google.ca"] };
 const STOP = new Set("the a an and or with for in of to by de het een en met voor van dames heren women men womens mens".split(" "));
 const words = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(w => w.length > 1 && !STOP.has(w));
@@ -84,11 +92,20 @@ async function cheaperElsewhere(it, cur) {
   const [gl, hl, dom] = GL[cur] || GL.GBP;
   const store = (it.store || "").toLowerCase();
   const q = [it.store && !/\./.test(it.store) ? it.store : "", it.name].filter(Boolean).join(" ").slice(0, 120);
-  const u = `https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(q)}&gl=${gl}&hl=${hl}&google_domain=${dom}&api_key=${SERP}`;
-  const r = await fetch(u, { signal: AbortSignal.timeout(30000) });
-  if (!r.ok) throw new Error("serpapi " + r.status);
-  const j = await r.json();
-  return (j.shopping_results || [])
+  let list = null;
+  // Serper first (2,500 free searches), then SerpApi (250 free a month)
+  if (SERPER && !serperOut) {
+    const r = await fetch("https://google.serper.dev/shopping", { method: "POST", headers: { "X-API-KEY": SERPER, "content-type": "application/json" }, body: JSON.stringify({ q, gl, hl }), signal: AbortSignal.timeout(30000) });
+    if (r.ok) list = ((await r.json()).shopping || []).map(x => ({ title: x.title, source: x.source, extracted_price: money(x.price), product_link: x.link }));
+    else { serperOut = true; console.log("serper unavailable", r.status); }
+  }
+  if (!list && SERP) {
+    const r = await fetch(`https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(q)}&gl=${gl}&hl=${hl}&google_domain=${dom}&api_key=${SERP}`, { signal: AbortSignal.timeout(30000) });
+    if (!r.ok) throw new Error("serpapi " + r.status);
+    list = (await r.json()).shopping_results || [];
+  }
+  if (!list) throw new Error("no search service available");
+  return list
     .filter(x => typeof x.extracted_price === "number" && x.extracted_price < it.price * 0.97 && x.extracted_price > it.price * 0.4)
     .filter(x => sameProduct(it.name, x.title) && String(x.source || "").toLowerCase() !== store)
     .sort((a, b) => a.extracted_price - b.extracted_price).slice(0, 3)
@@ -126,7 +143,7 @@ for (const row of rows) {
       if (r.stock === "in" && it.stock === "out") (news[row.user_id] ||= []).push(`${name}${it.size ? " in size " + it.size : ""} is back in stock`);
     }
   } catch (e) { failed++; n.checkNote = "couldn't check"; console.log("skip", it.url, e.message); }
-  if (SERP && n.name && n.price != null && (!it.dealAt || Date.now() - it.dealAt > 3 * 864e5)) {
+  if ((SERP || SERPER) && n.name && n.price != null && (!it.dealAt || Date.now() - it.dealAt > 3 * 864e5)) {
     try {
       const curCode = Object.keys(CUR).find(k => CUR[k] === sym) || "GBP";
       const deals = await cheaperElsewhere(n, curCode);

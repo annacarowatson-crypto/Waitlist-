@@ -20,3 +20,4 @@ jobs:
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           SCRAPER_KEY: ${{ secrets.SCRAPER_KEY }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          SERPER_KEY: ${{ secrets.SERPER_KEY }}
