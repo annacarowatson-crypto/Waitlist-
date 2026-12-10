@@ -80,6 +80,7 @@ Deno.serve(async (req) => {
     const store = decode(meta(h, "og:site_name")) ?? brand ?? u.hostname.replace(/^www\./, "");
     const text = h.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ");
     let stock: string | null = avail ? (/OutOfStock|SoldOut|Discontinued/i.test(avail) ? "out" : /LimitedAvailability/i.test(avail) ? "low" : /InStock|PreOrder|OnlineOnly/i.test(avail) ? "in" : null) : null;
+    if (!sizes.size && /\b(out of stock|sold out|currently unavailable|uitverkocht|niet (meer )?op voorraad|ausverkauft|nicht (mehr )?verfügbar|agotado|épuisé|esaurito)\b/i.test(text)) stock = "out";
     if (stock !== "out" && /\b(only \d+ left|low (in )?stock|few left|almost gone|selling fast|last (one|few))\b/i.test(text)) stock = "low";
     const urlSize = u.searchParams.get("size") ?? u.searchParams.get("Size") ?? null;
     return json({ name: name?.slice(0, 120) ?? null, price, currency, image, store, stock, sizes: [...sizes].slice(0, 30).map(([size, stock]) => ({ size, stock })), urlSize });

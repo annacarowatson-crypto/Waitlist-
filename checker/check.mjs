@@ -65,6 +65,8 @@ async function check(url, size) {
   const text = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ");
   let stock = null;
   if (avail) stock = /OutOfStock|SoldOut|Discontinued/i.test(avail) ? "out" : /LimitedAvailability/i.test(avail) ? "low" : /InStock|PreOrder|OnlineOnly/i.test(avail) ? "in" : null;
+  // the visible page says sold out (e.g. the colour in the link is gone), trust that over the shop-wide data
+  if (!sized && /\b(out of stock|sold out|currently unavailable|uitverkocht|niet (meer )?op voorraad|ausverkauft|nicht (mehr )?verfügbar|agotado|épuisé|esaurito)\b/i.test(text)) stock = "out";
   if (stock !== "out" && /\b(only \d+ left|low (in )?stock|few left|almost gone|selling fast|last (one|few))\b/i.test(text)) stock = "low";
   if (sized) stock = sized;
   return { price, stock };
