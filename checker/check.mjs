@@ -105,6 +105,7 @@ async function cheaperElsewhere(it, cur) {
     list = (await r.json()).shopping_results || [];
   }
   if (!list) throw new Error("no search service available");
+  console.log(`shopping search: ${list.length} results via ${SERPER && !serperOut && list ? "serper" : "serpapi"}`);
   return list
     .filter(x => typeof x.extracted_price === "number" && x.extracted_price < it.price * 0.97 && x.extracted_price > it.price * 0.4)
     .filter(x => sameProduct(it.name, x.title) && String(x.source || "").toLowerCase() !== store)
@@ -143,11 +144,12 @@ for (const row of rows) {
       if (r.stock === "in" && it.stock === "out") (news[row.user_id] ||= []).push(`${name}${it.size ? " in size " + it.size : ""} is back in stock`);
     }
   } catch (e) { failed++; n.checkNote = "couldn't check"; console.log("skip", it.url, e.message); }
-  if ((SERP || SERPER) && n.name && n.price != null && (!it.dealAt || Date.now() - it.dealAt > 3 * 864e5)) {
+  if (!SERP && !SERPER) console.log("no shopping search key set");
+  if ((SERP || SERPER) && n.name && n.price != null && (process.env.FORCE_DEALS === "1" || !it.dealAt || Date.now() - it.dealAt > 3 * 864e5)) {
     try {
       const curCode = Object.keys(CUR).find(k => CUR[k] === sym) || "GBP";
       const deals = await cheaperElsewhere(n, curCode);
-      n.deals = deals; n.dealAt = Date.now();
+      n.deals = deals; n.dealAt = Date.now(); console.log(`cheaper elsewhere: ${deals.length}`);
       const best = deals[0], prev = (it.deals || [])[0];
       if (best && (!prev || best.price < prev.price || best.source !== prev.source))
         (news[row.user_id] ||= []).push(`${name} is ${sym}${best.price} at ${best.source} (you're watching it at ${sym}${n.price})`);

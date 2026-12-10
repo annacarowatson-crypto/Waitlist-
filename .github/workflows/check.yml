@@ -21,3 +21,4 @@ jobs:
           SCRAPER_KEY: ${{ secrets.SCRAPER_KEY }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           SERPER_KEY: ${{ secrets.SERPER_KEY }}
+          FORCE_DEALS: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
