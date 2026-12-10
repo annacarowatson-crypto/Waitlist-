@@ -325,8 +325,8 @@ function edit(id){const i=id?items[id]:{id:uid(),url:"",name:"",store:"",price:n
   $("#fImg").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{img=await shrink(f);imgUrl="";$("#fPrev").innerHTML=`<img src="${safeImg(img)}" alt="">`}catch(err){toast("Couldn't read that photo")}};
   const ix=$("#fImgX");if(ix)ix.onclick=()=>{img="";imgUrl="";$("#fPrev").innerHTML="";ix.remove()};
   let looked="",sizes=i.sizes||[];
-  const look=async()=>{const u=$("#fUrl").value.trim();if(!/^https:\/\//i.test(u)||u===looked||!sb||!me)return;looked=u;const L=$("#fLook");L.textContent="Looking up the price…";
-    try{const {data,error}=await sb.functions.invoke("lookup",{body:{url:u}});if(error||!data||data.error)throw 0;
+  const look=async()=>{const u=$("#fUrl").value.trim();if(!/https:\/\//i.test(u)||u===looked||!sb||!me)return;looked=u;const L=$("#fLook");L.textContent="Looking up the price…";const u2=u.match(/https:\/\/\S+/);
+    try{const {data,error}=await sb.functions.invoke("lookup",{body:{url:u2?u2[0]:u}});if(error||!data||data.error)throw 0;
       const f=[];if(data.price!=null&&!$("#fPrice").value){$("#fPrice").value=data.price;f.push("price")}
       if(data.name&&!$("#fName").value){$("#fName").value=String(data.name).slice(0,80);f.push("name")}
       if(data.store&&!$("#fStore").value)$("#fStore").value=String(data.store).slice(0,40);
@@ -336,9 +336,10 @@ function edit(id){const i=id?items[id]:{id:uid(),url:"",name:"",store:"",price:n
       if(data.urlSize&&!$("#fSize").value){$("#fSize").value=String(data.urlSize).slice(0,20);f.push("size")}
       if(sizes.length)f.push(sizes.length+" sizes");
       if(!img&&!imgUrl&&safeUrl(data.image)){imgUrl=data.image;$("#fPrev").innerHTML=`<img src="${esc(imgUrl)}" alt="">`;f.push("photo")}
-      L.textContent=f.length?"Filled in "+f.join(", ")+" from the shop. Check they look right.":"Couldn't find the price on that page. Add it yourself."}
-    catch(e){L.textContent="Couldn't read that shop's page. Add the details yourself."}};
-  $("#fUrl").addEventListener("change",look);$("#fUrl").addEventListener("paste",()=>setTimeout(look,50));
+      L.textContent=f.length?"Filled in "+f.join(", ")+" from the shop. Check they look right.":"Couldn't find the price on that page. Tap here to try again, or add it yourself."}
+    catch(e){L.textContent="Couldn't read that shop's page. Tap here to try again, or add the details yourself."}};
+  let lt;$("#fUrl").addEventListener("input",()=>{clearTimeout(lt);lt=setTimeout(look,600)});$("#fUrl").addEventListener("change",look);
+  $("#fLook").onclick=()=>{looked="";look()};
   const read=()=>{const p=num($("#fPrice").value);const n={...i,img,imgUrl,sizes,size:$("#fSize").value.trim(),url:$("#fUrl").value.trim(),name:$("#fName").value.trim(),store:$("#fStore").value.trim(),target:num($("#fTarget").value),cat:$("#fCat").value,prio:+$("#fPrio").value,stock:$("#fStock").value,notes:$("#fNotes").value.trim(),hist:[...(i.hist||[])]};
     if(p!==i.price){if(p!=null){n.hist.push({t:Date.now(),p});n.hist=n.hist.slice(-20);if(i.price!=null&&p<i.price&&(i.was==null||i.price>i.was))n.was=i.price;if(n.was!=null&&p>=n.was)n.was=null}n.price=p}return n};
   $("#shX").onclick=close;

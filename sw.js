@@ -1,4 +1,4 @@
-const C="waitlist-v4";
+const C="waitlist-v5";
 const SHELL=["./","index.html","manifest.webmanifest","cover.jpg","icons/icon-192.png","icons/icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
